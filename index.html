@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Packetlab · Reliable delivery over unreliable links</title>
+<style>body{font:17px system-ui;max-width:1000px;padding:30px;margin:30px auto;background:#101827;color:#e8f2fc}h1{font-size:46px}p{color:#b2c3d6;line-height:1.6}form{display:flex;flex-wrap:wrap;gap:20px}label{display:grid;gap:8px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #586a86}button{background:#b9f2d2;cursor:pointer}svg{width:100%;background:#19273c;border-radius:14px;margin-top:30px}pre{white-space:pre-wrap;color:#b9f2d2}text{fill:#b2c3d6;font:13px system-ui}</style>
+<h1>Packetlab</h1><p>Reliable delivery with a sliding sender window, acknowledgements, timeouts, and reproducible packet loss in both directions. Blue = received; green = acknowledged.</p>
+<form><label>Packet loss %<input name="loss" type="number" value="30" min="0" max="100" required></label><label>Window size<input name="window" type="number" value="5" min="1" max="100" required></label><label>Random seed<input name="seed" type="number" value="42" step="1" required></label><button>Simulate</button></form>
+<svg viewBox="0 0 900 340" role="img" aria-label="Packets received and acknowledged over simulated time"><g id="chart"></g></svg><pre aria-live="polite"></pre>
+<script type="module">
+import { simulate } from './network.js';
+const form = document.querySelector('form'), chart = document.querySelector('#chart');
+function draw() {
+  const data = new FormData(form), result = simulate({loss:Number(data.get('loss'))/100,window:Number(data.get('window')),seed:Number(data.get('seed')),maxTicks:5000});
+  chart.replaceChildren();
+  const ns = 'http://www.w3.org/2000/svg';
+  for (const [field, color] of [['delivered','#79b7ff'],['acknowledged','#a9f1ce']]) {
+    const line = document.createElementNS(ns,'polyline');
+    line.setAttribute('points',result.timeline.map(row => `${50+row.tick/Math.max(1,result.ticks-1)*800},${290-row[field]/40*250}`).join(' '));
+    line.setAttribute('fill','none'); line.setAttribute('stroke',color); line.setAttribute('stroke-width','3'); chart.append(line);
+  }
+  for (const [x,y,text] of [[15,40,'40'],[25,290,'0'],[50,325,'0 ticks'],[745,325,`${result.ticks} ticks`]]) {
+    const label=document.createElementNS(ns,'text'); label.setAttribute('x',x);label.setAttribute('y',y); label.textContent=text;chart.append(label);
+  }
+  const { timeline, ...stats } = result; document.querySelector('pre').textContent=JSON.stringify(stats,null,2);
+}
+form.onsubmit = event => {event.preventDefault();draw();};draw();
+</script></html>
